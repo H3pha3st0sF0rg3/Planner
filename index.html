@@ -154,7 +154,8 @@ const r1=n=>Math.round(n*10)/10;
 const mmss=m=>{let s=Math.round(m*60);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function toMin(t){const p=String(t).trim().split(":").map(x=>parseFloat(x.replace(",",".")));if(p.some(x=>!isFinite(x)))return 0;return p.length===3?p[0]*60+p[1]+p[2]/60:p.length===2?p[0]+p[1]/60:p[0]}
 const e1rm=(w,r)=>w>0&&r>=1&&r<=12?(r===1?w:w*(1+r/30)):0;
-function toast(t){const m=$("#msg");m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,3500)}
+const MSG=document.getElementById("msg");
+function toast(t){const m=MSG,d=document.getElementById("dlg");(d.open?d:document.body).appendChild(m);m.textContent=t;m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>m.hidden=true,3500)}
 
 /* ---------- muscle map ---------- */
 const E=(m,x,y,rx,ry,mir=true)=>({m,x,y,rx,ry,mir});
@@ -294,7 +295,7 @@ function checkin(){
 }
 
 /* ---------- views ---------- */
-let view="week",week=monday(today()<"2027-01-01"?"2027-01-04":today()),year=2027,chartEx="sq",runFilter="all";
+let view="week",week=monday(today()),year=+today().slice(0,4),chartEx="sq",runFilter="all";
 const TABS={week:"Week",strength:"Strength",plan:"Marathon plan",progress:"Progress",data:"Backup"};
 function render(){
   $("#nav").innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-a="tab" data-id="${k}"${k===view?' aria-current="page"':""}>${v}</button>`).join("");
@@ -475,7 +476,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target,kind=
   if(kind==="log"){readLog();const d=draft;const o={id:d.id,kind:d.kind,date:d.date,rpe:Math.min(10,num(d.rpe))||"",note:d.note||""};if(d.planId)o.planId=d.planId;
     if(d.kind==="run"){o.type=d.type;o.km=num(d.km);o.min=toMin(d.min);o.hr=num(d.hr)||"";if(!o.km||!(o.min>0)){toast("Enter distance and duration, for example 10 and 55:30.");return}}
     else{o.name=d.name;o.min=num(d.min)||"";o.items=d.items.map(i=>({ex:i.ex,sets:i.sets.map(s=>({w:num(s.w),r:num(s.r)})).filter(s=>s.r)})).filter(i=>i.sets.length);if(!o.items.length){toast("Add at least one set with reps.");return}}
-    put("log",o);dlg.close();render();toast("Session saved.")}
+    put("log",o);week=monday(o.date);year=+o.date.slice(0,4);dlg.close();render();toast("Session saved: "+fmt(o.date)+(persist?"":". Not stored permanently, export a backup."))}
   if(kind==="tpl"){readTpl();if(!draft.items.length){toast("Add at least one exercise.");return}put("tpl",draft);dlg.close();render()}
   if(kind==="ex"){const pick=n=>[...f.querySelectorAll(`input[name=${n}]:checked`)].map(i=>i.value);const o={id:"c"+uid(),n:v("n").trim(),t:v("t"),p:pick("p"),s:pick("s")};if(!o.p.length){toast("Select at least one primary muscle.");return}put("ex",o);dlg.close();render();toast("Exercise added.")}
   if(kind==="plan"){const[k,id]=v("what").split(":");const o={id:uid(),date:v("date")};if(k==="s")Object.assign(o,{kind:"str",tpl:id});else Object.assign(o,{kind:"run",type:id,km:num(v("km"))||5});put("plan",o);week=monday(o.date);dlg.close();render()}
